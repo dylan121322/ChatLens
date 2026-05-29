@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ChatLens — 群聊智能透视镜</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🔍</text></svg>">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-hd">
+      <h2>🔍 ChatLens</h2>
+      <div style="display:flex;gap:4px;">
+        <button class="btn-icon" onclick="toggleTheme()" title="切换主题" id="themeBtn">🌓</button>
+        <a href="/settings" class="btn-icon" title="设置">⚙️</a>
+      </div>
+    </div>
+    <div class="type-filters">
+      <button class="type-btn active" data-type="group">👥 群聊</button>
+      <button class="type-btn" data-type="contact">👤 联系人</button>
+      <button class="type-btn" data-type="official">📢 公众号</button>
+    </div>
+    <input class="search-box" placeholder="搜索会话..." id="searchInput">
+    <nav class="chat-list" id="chatList"></nav>
+    <div class="sidebar-ft"><span id="sessionCount"></span></div>
+  </aside>
+
+  <main class="main">
+    <!-- 工具栏 -->
+    <div class="toolbar">
+      <h2 id="chatTitle">👋 选择一个会话开始</h2>
+      <div class="toolbar-actions">
+        <button class="btn btn-sm btn-ghost" onclick="showPanel('extract')" title="AI 提取">🤖 提取</button>
+        <button class="btn btn-sm btn-ghost" onclick="showPanel('file')" title="文件总结">📎 文件</button>
+        <button class="btn btn-sm btn-ghost" onclick="showPanel('history')" title="历史">📋 历史</button>
+        <button class="btn btn-sm btn-ghost" id="btnArchive" onclick="archiveChat()" title="归档">📦 归档</button>
+        <button class="btn btn-sm btn-ghost" id="btnExport" onclick="exportChat()" title="导出">📥 导出</button>
+        <a href="/settings" class="btn btn-sm btn-ghost">⚙️</a>
+      </div>
+    </div>
+
+    <div id="emptyState" class="empty">
+      <div class="empty-icon">🔍</div>
+      <p>选择一个会话查看消息</p>
+      <p class="muted">ChatLens — 群聊智能透视镜</p>
+    </div>
+
+    <!-- 消息面板 -->
+    <div id="chatPanel" style="display:none;">
+      <!-- 消息工具栏 -->
+      <div style="display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap;align-items:center;">
+        <input type="text" id="msgSearch" placeholder="🔍 搜索消息..." style="flex:1;min-width:150px;max-width:300px;padding:6px 10px;border-radius:6px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:12px;outline:none;" oninput="filterMessages()">
+        <select id="senderFilter" onchange="filterMessages()" style="padding:6px 8px;border-radius:6px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:12px;">
+          <option value="">全部发送者</option>
+        </select>
+        <span style="font-size:12px;color:var(--muted);" id="msgInfo">—</span>
+        <button class="btn btn-sm btn-ghost" id="liveBtn" onclick="toggleLive()">⏻ 实时</button>
+        <button class="btn btn-sm btn-ghost" onclick="loadMessages()">🔄</button>
+      </div>
+
+      <!-- 消息列表 -->
+      <div class="msg-container" id="msgFeed">
+        <div style="text-align:center;padding:20px;color:var(--muted);">⏳ 加载中...</div>
+      </div>
+      <div style="text-align:center;padding:4px;" id="loadMoreRow" hidden>
+        <button class="btn btn-sm btn-ghost" onclick="loadMore()">📥 加载更早的消息...</button>
+      </div>
+    </div>
+
+    <!-- 提取面板 -->
+    <div id="extractPanel" style="display:none;">
+      <div class="controls">
+        <select id="modeSelect" title="提取模式">
+          <option value="chat_summary">💬 群聊总结</option>
+          <option value="meeting">📋 会议纪要</option>
+          <option value="article">📄 长文精读</option>
+        </select>
+        <select id="daysSelect">
+          <option value="1">今天</option><option value="3">最近3天</option>
+          <option value="7" selected>最近7天</option><option value="30">最近30天</option>
+          <option value="0">全部</option>
+        </select>
+        <input type="number" id="limitInput" value="300" min="10" max="2000" title="消息条数上限" style="width:65px;">
+        <button class="btn btn-primary" id="extractBtn" onclick="doExtract()">⚡ 提取</button>
+        <div class="spinner" id="spinner"></div>
+      </div>
+      <div id="statusBar" class="status"></div>
+      <div id="result"></div>
+    </div>
+
+    <!-- 文件分析面板 -->
+    <div id="filePanel" style="display:none;">
+      <div class="card">
+        <h3>📎 文件智能分析</h3>
+        <p class="muted" style="margin-bottom:12px;">上传 PDF/Word/TXT/Markdown 等文件，AI 自动总结核心内容</p>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <input type="file" id="fileInput" accept=".txt,.md,.pdf,.docx,.py,.js,.html,.css,.json,.xml,.csv" style="flex:1;max-width:400px;">
+          <button class="btn btn-primary btn-sm" onclick="uploadFile()">📤 上传分析</button>
+          <div class="spinner" id="fileSpinner"></div>
+        </div>
+        <div id="fileResult" style="margin-top:12px;"></div>
+      </div>
+    </div>
+
+    <!-- 历史面板 -->
+    <div id="historyPanel" style="display:none;">
+      <h3>📋 提取历史</h3>
+      <div id="historyList"></div>
+    </div>
+
+    <!-- 实时消息 -->
+    <div id="livePanel" style="display:none;margin-top:16px;">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <h3 style="margin:0;">🔴 实时消息</h3>
+          <span style="font-size:12px;color:var(--muted);" id="liveStatus">监听中...</span>
+        </div>
+        <div id="liveFeed" style="max-height:400px;overflow-y:auto;font-size:13px;"></div>
+      </div>
+    </div>
+  </main>
+</div>
+<script src="/static/app.js"></script>
+</body>
+</html>

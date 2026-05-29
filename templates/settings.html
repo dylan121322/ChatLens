@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>设置 — 群聊智能提取器</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚙️</text></svg>">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="app settings-page">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-hd">
+      <h2>💬 会话</h2>
+      <a href="/settings" class="btn-icon active">⚙️</a>
+    </div>
+    <div class="type-filters" id="typeFilters">
+      <button class="type-btn active" data-type="group">👥 群聊</button>
+      <button class="type-btn" data-type="contact">👤 联系人</button>
+      <button class="type-btn" data-type="official">📢 公众号</button>
+    </div>
+    <input class="search-box" placeholder="搜索会话..." id="searchInput">
+    <nav class="chat-list" id="chatList"></nav>
+    <div class="sidebar-ft">
+      <a href="/" class="btn btn-sm btn-ghost" style="width:100%;text-align:center;">← 返回提取</a>
+    </div>
+  </aside>
+
+  <main class="main">
+    <h2>⚙️ 设置</h2>
+
+    <!-- AI 提供商 -->
+    <section class="card">
+      <h3>🤖 AI 模型配置</h3>
+
+      <div class="form-group">
+        <label>提供商</label>
+        <select id="cfgProvider" onchange="onProviderChange()">
+          <option value="openai">OpenAI</option>
+          <option value="claude">Claude (Anthropic)</option>
+          <option value="deepseek">DeepSeek</option>
+          <option value="ollama">Ollama（本地模型）</option>
+          <option value="custom">自定义 OpenAI 兼容接口</option>
+        </select>
+        <span class="hint" id="providerHint"></span>
+      </div>
+
+      <div class="form-group">
+        <label>API Key</label>
+        <div class="input-row">
+          <input type="password" id="cfgApiKey" placeholder="sk-...">
+          <button class="btn btn-sm btn-ghost" onclick="toggleKeyVisibility()" id="btnToggleKey">👁</button>
+        </div>
+        <span class="hint">仅存储在本地，不会上传到任何服务器</span>
+      </div>
+
+      <div class="form-group">
+        <label>API Base URL</label>
+        <input type="text" id="cfgBaseUrl" placeholder="自动">
+        <span class="hint" id="baseUrlHint"></span>
+      </div>
+
+      <div class="form-group">
+        <label>模型名称</label>
+        <input type="text" id="cfgModel" placeholder="默认">
+        <span class="hint" id="modelHint">留空使用默认模型</span>
+      </div>
+    </section>
+
+    <!-- 提取设置 -->
+    <section class="card">
+      <h3>📝 提取默认设置</h3>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>默认提取模式</label>
+          <select id="cfgDefaultMode">
+            <option value="chat_summary">群聊总结</option>
+            <option value="meeting">会议纪要</option>
+            <option value="article">长文精读</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>默认时间范围</label>
+          <select id="cfgDefaultDays">
+            <option value="1">今天</option>
+            <option value="3">最近3天</option>
+            <option value="7" selected>最近7天</option>
+            <option value="30">最近30天</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>默认消息条数上限</label>
+          <input type="number" id="cfgDefaultLimit" value="300" min="10" max="2000">
+        </div>
+        <div class="form-group">
+          <label>AI Temperature</label>
+          <input type="range" id="cfgTemperature" min="0" max="1" step="0.1" value="0.1" oninput="this.nextElementSibling.textContent=this.value">
+          <span>0.1</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 微信数据 -->
+    <section class="card">
+      <h3>📂 微信数据目录</h3>
+      <div class="form-group">
+        <label>解密数据库路径</label>
+        <input type="text" id="cfgDecryptedDir" placeholder="自动检测">
+        <span class="hint">wechat-decrypt 解密后的 decrypted/ 目录。留空自动检测。</span>
+      </div>
+    </section>
+
+    <!-- 操作 -->
+    <div class="form-actions">
+      <button class="btn btn-primary" onclick="saveAll()">💾 保存设置</button>
+      <button class="btn btn-ghost" onclick="testConnection()">🔌 测试连接</button>
+      <span id="saveStatus"></span>
+    </div>
+
+    <!-- 服务状态 -->
+    <section class="card" style="margin-top:24px;">
+      <h3>📡 服务状态</h3>
+      <div id="liveStatus" style="font-size:13px;color:var(--muted);">加载中...</div>
+    </section>
+
+    <!-- 关于 -->
+    <section class="card" style="margin-top:24px;">
+      <h3>ℹ️ 关于</h3>
+      <p class="muted">
+        群聊智能提取器 — 从微信本地数据库中读取聊天记录，调用 AI API 进行结构化提取。<br>
+        所有数据存储在本地，不上传任何聊天内容到开发者服务器。<br>
+        AI API 调用由用户自己的 Key 控制数据流向。<br>
+        <br>
+        依赖: <a href="https://github.com/ylytdeng/wechat-decrypt" target="_blank">wechat-decrypt</a> (密钥提取 + 数据库解密)
+      </p>
+    </section>
+  </main>
+</div>
+<script src="/static/app.js"></script>
+</body>
+</html>

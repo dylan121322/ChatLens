@@ -1,0 +1,11 @@
+# 前端 & API
+flask>=3.0
+
+# 消息解压（微信使用 zstd 压缩消息体）
+zstandard>=0.22,<1
+
+# 数据库解密（live_engine 需要）
+pycryptodome>=3.19,<4
+
+# SSL 证书（解决 macOS Python 证书问题）
+certifi>=2024
