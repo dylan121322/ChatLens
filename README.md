@@ -1,6 +1,8 @@
-# 群聊智能提取器
+# ChatLens — 群聊智能透视镜
 
 从微信本地数据库中读取聊天记录，调用 AI 进行结构化提取（群聊总结、会议纪要、待办事项）。全部本地运行，数据不出设备。
+
+> 🔐 本项目基于 **[wechat-decrypt](https://github.com/ylytdeng/wechat-decrypt)** 构建，作者 [**ylytdeng**](https://github.com/ylytdeng) 实现了微信 4.x 数据库的内存密钥提取与 SQLCipher 4 解密核心能力。ChatLens 在其之上增加了 AI 分析、实时监测、文件总结等上层功能。
 
 ## 原理
 
@@ -238,3 +240,32 @@ live_engine 目前仅支持 macOS（密钥提取使用 Mach VM API）。query_en
 ## 免责声明
 
 本工具仅用于学习和研究目的，用于处理**自己的**微信数据。请遵守相关法律法规，不要用于未经授权的数据访问。
+
+---
+
+## 致谢
+
+### 源项目
+
+**[wechat-decrypt](https://github.com/ylytdeng/wechat-decrypt)** by [**ylytdeng**](https://github.com/ylytdeng)
+
+本项目依赖 wechat-decrypt 提供的核心能力：
+
+| 组件 | 说明 |
+|------|------|
+| `find_all_keys_macos` / `find_all_keys_windows` / `find_all_keys_linux` | 从微信进程内存提取 SQLCipher 4 加密密钥 |
+| `decrypt_db.py` | 全量解密微信数据库 |
+| `decrypt_wal_full` / `full_decrypt` 算法 | AES-256-CBC 逐页解密 + WAL frame patch |
+| `monitor_web.py` 实时监测架构 | 30ms WAL mtime 轮询 + SSE 推送 |
+| `mcp_server.py` 消息查询模式 | Name2Id → Msg_<MD5> 表定位 + zstd 解压 |
+| `all_keys.json` 密钥格式 | 26 个数据库独立 enc_key + HMAC 校验 |
+
+ChatLens 在 wechat-decrypt 的基础上增加了：
+- AI 驱动的群聊结构化提取（3 种模式）
+- 文件智能分析（PDF/Word/TXT）
+- 消息搜索与发送者过滤
+- 暗色/亮色主题切换
+- 导出 Markdown / 归档 JSON
+- 一键环境配置脚本
+
+**感谢 ylytdeng 的开源贡献，让微信数据的本地化处理成为可能。**
